@@ -64,6 +64,7 @@ export class MainScene extends Phaser.Scene {
     private walkerEnemies!: Phaser.Physics.Arcade.Group;
     private zombieWalkerEnemies!: Phaser.Physics.Arcade.Group;
     private trackingLasers!: Phaser.Physics.Arcade.Group;
+    private guidedRocketsStage3!: Phaser.Physics.Arcade.Group;
     private enemyLasers!: Phaser.Physics.Arcade.Group;
     private enemyMissiles!: Phaser.Physics.Arcade.Group;
     private enemyDebris!: Phaser.Physics.Arcade.Group;
@@ -434,9 +435,9 @@ export class MainScene extends Phaser.Scene {
             newDelay = newDelay * this.stage2FireRateBonus;
         }
         
-        // Apply Stage 3 bonus (2x faster) - double the fire rate
+        // Apply Stage 3 bonus (10x faster) - ultra-rapid fire for intense combat
         if (this.gameState.currentStage >= 3) {
-            newDelay = newDelay / 2;
+            newDelay = newDelay / 10; // Increased from 5x to 10x for maximum intensity
         }
         
         // Apply enhanced fire bonus (2x faster) - this stacks with other bonuses
@@ -445,7 +446,7 @@ export class MainScene extends Phaser.Scene {
         }
         
         this.shootDelay = newDelay;
-        console.log(`Fire rate updated - Stage 2 Ship: ${this.stage2ShipActive}, Stage 3+: ${this.gameState.currentStage >= 3}, Enhanced Fire: ${this.enhancedFireActive}, Delay: ${newDelay}ms`);
+        console.log(`Fire rate updated - Stage 2 Ship: ${this.stage2ShipActive}, Stage 3+ (10x faster, 25 bullets): ${this.gameState.currentStage >= 3}, Enhanced Fire: ${this.enhancedFireActive}, Delay: ${newDelay}ms`);
     }
 
     preload() {
@@ -515,6 +516,7 @@ export class MainScene extends Phaser.Scene {
         this.load.image('bullet', 'assets/skyforce_assets/PNG/Lasers/laserBlue01.png');
         this.load.image('enemy-laser', 'assets/skyforce_assets/PNG/Lasers/laserRed01.png');
         this.load.image('tracking-laser', 'assets/skyforce_assets/PNG/Lasers/laserBlue08.png');
+        this.load.image('guided-rocket-stage3', 'assets/skyforce_assets/PNG/Lasers/laserRed10.png');
         this.load.image('guided-missile', 'assets/skyforce_assets/PNG/Lasers/laserRed08.png'); 
         this.load.image('debris', 'assets/skyforce_assets/PNG/Lasers/laserGreen14.png');
         this.load.image('boss-laser', 'assets/skyforce_assets/PNG/Lasers/laserRed16.png');
@@ -1103,6 +1105,9 @@ this.boss1 = this.physics.add.sprite(500, 500, 'boss1');
         // Setup tracking laser collisions with all enemy groups (setup after all groups are initialized)
         // this.setupTrackingLaserCollisions(); // Temporarily disabled
         
+        // Setup guided rocket collisions for Stage 3 - temporarily disabled
+        // this.setupGuidedRocketCollisions();
+        
         // Start background music for Stage 1
         this.startStageMusic(this.gameState.currentStage);
 
@@ -1126,6 +1131,13 @@ this.boss1 = this.physics.add.sprite(500, 500, 'boss1');
         // this.trackingLasers = this.physics.add.group({
         //     classType: Phaser.Physics.Arcade.Image,
         //     maxSize: 20,
+        //     runChildUpdate: true
+        // });
+
+        // Create guided rocket group for Stage 3 - temporarily disabled
+        // this.guidedRocketsStage3 = this.physics.add.group({
+        //     classType: Phaser.Physics.Arcade.Image,
+        //     maxSize: 5,
         //     runChildUpdate: true
         // });
         
@@ -1380,6 +1392,14 @@ this.boss1 = this.physics.add.sprite(500, 500, 'boss1');
         // if (this.gameState.currentStage >= 3 && !this.gameState.bossFight) {
         //     if (time > this.gameState.lastTrackingLaserTime + 5000) { // Every 5 seconds
         //         this.fireTrackingLasers();
+        //         this.gameState.lastTrackingLaserTime = time;
+        //     }
+        // }
+
+        // Stage 3 guided rocket system - temporarily disabled
+        // if (this.gameState.currentStage >= 3 && !this.gameState.bossFight) {
+        //     if (time > this.gameState.lastTrackingLaserTime + 5000) { // Every 5 seconds
+        //         this.fireGuidedRocketStage3();
         //         this.gameState.lastTrackingLaserTime = time;
         //     }
         // }
@@ -1985,9 +2005,16 @@ this.boss1 = this.physics.add.sprite(500, 500, 'boss1');
                 }
             });
         } else if (this.gameState.currentStage >= 3) {
-            // Stage 3+ V-formation shooting pattern
-            const angles = [-20, -10, 0, 10, 20]; // V-shaped spread
-            angles.forEach(angle => {
+            // Stage 3+ ULTRA HIGH INTENSITY Multi-Layer V-formation shooting pattern
+            // 5x more bullets with multiple V-formation layers for devastating firepower
+            const mainAngles = [-12, -8, -4, 0, 4, 8, 12]; // Main V-formation (7 bullets)
+            const innerAngles = [-6, -3, -1.5, 1.5, 3, 6]; // Inner concentrated layer (6 bullets)
+            const outerAngles = [-18, -15, -9, -6, 6, 9, 15, 18]; // Outer spread layer (8 bullets)
+            const microAngles = [-2, -1, 1, 2]; // Micro-concentrated center (4 bullets)
+            
+            const allAngles = [...mainAngles, ...innerAngles, ...outerAngles, ...microAngles]; // 25 total bullets
+            
+            allAngles.forEach(angle => {
                 const bullet = this.bullets.create(
                     this.player.x,
                     this.player.y - 20,
@@ -1998,12 +2025,16 @@ this.boss1 = this.physics.add.sprite(500, 500, 'boss1');
                     bullet.setActive(true);
                     bullet.setVisible(true);
                     const radians = Phaser.Math.DegToRad(angle);
-                    const speed = 600;
+                    const speed = 700; // Increased bullet speed for more intensity
                     bullet.setVelocity(
                         Math.sin(radians) * speed,
                         -Math.cos(radians) * speed
                     );
-                    bullet.setScale(0.5);
+                    bullet.setScale(0.4); // Slightly smaller for visual density
+                    
+                    // Mark as Stage 3 enhanced bullet for 20% damage bonus
+                    bullet.setData('stage3Enhanced', true);
+                    bullet.setData('damageMultiplier', 1.2); // 20% more damage
                 }
             });
         } else {
@@ -5762,6 +5793,162 @@ this.boss1 = this.physics.add.sprite(500, 500, 'boss1');
         });
 
         console.log('Tracking laser collisions setup completed');
+    }
+
+    private setupGuidedRocketCollisions(): void {
+        // Setup guided rocket collisions with priority targets
+        const priorityTargets = [
+            this.nukerEnemies, this.zombieWalkerEnemies, this.walkerEnemies, this.laserEnemies
+        ];
+
+        const bossTargets = [
+            this.bossEnemies, this.escortFighters
+        ];
+
+        // Priority targets - 60% damage
+        priorityTargets.forEach(enemyGroup => {
+            this.physics.add.overlap(this.guidedRocketsStage3, enemyGroup, (rocket, enemy) => {
+                if (rocket instanceof Phaser.Physics.Arcade.Image && enemy instanceof Phaser.Physics.Arcade.Sprite) {
+                    this.handleGuidedRocketCollision(rocket, enemy, 0.6); // 60% damage
+                }
+            });
+        });
+
+        // Boss targets - 10% damage
+        bossTargets.forEach(enemyGroup => {
+            this.physics.add.overlap(this.guidedRocketsStage3, enemyGroup, (rocket, enemy) => {
+                if (rocket instanceof Phaser.Physics.Arcade.Image && enemy instanceof Phaser.Physics.Arcade.Sprite) {
+                    this.handleGuidedRocketCollision(rocket, enemy, 0.1); // 10% damage
+                }
+            });
+        });
+
+        console.log('Guided rocket collisions setup completed');
+    }
+
+    private fireGuidedRocketStage3(): void {
+        if (!this.player.active) return;
+
+        // Get priority targets first
+        const priorityTargets = [
+            ...this.nukerEnemies.getChildren(),
+            ...this.zombieWalkerEnemies.getChildren(),
+            ...this.walkerEnemies.getChildren(),
+            ...this.laserEnemies.getChildren()
+        ].filter(enemy => enemy.active);
+
+        // If no priority targets, target boss enemies
+        const bossTargets = [
+            ...this.bossEnemies.getChildren(),
+            ...this.escortFighters.getChildren()
+        ].filter(enemy => enemy.active);
+
+        const allTargets = priorityTargets.length > 0 ? priorityTargets : bossTargets;
+
+        if (allTargets.length === 0) return;
+
+        // Pick the closest target
+        let closestTarget: Phaser.Physics.Arcade.Sprite | null = null;
+        let closestDistance = Infinity;
+
+        allTargets.forEach(target => {
+            if (target instanceof Phaser.Physics.Arcade.Sprite) {
+                const distance = Phaser.Math.Distance.Between(
+                    this.player.x, this.player.y,
+                    target.x, target.y
+                );
+                if (distance < closestDistance) {
+                    closestDistance = distance;
+                    closestTarget = target;
+                }
+            }
+        });
+
+        if (!closestTarget) return;
+
+        const rocket = this.guidedRocketsStage3.create(
+            this.player.x,
+            this.player.y - 30,
+            'guided-rocket-stage3'
+        ) as Phaser.Physics.Arcade.Image;
+
+        if (rocket) {
+            rocket.setScale(0.8);
+            rocket.setTint(0xff6600); // Orange tint for guided rockets
+            
+            // Calculate angle to target
+            const target = closestTarget as Phaser.Physics.Arcade.Sprite;
+            const angle = Phaser.Math.Angle.Between(
+                rocket.x, rocket.y,
+                target.x, target.y
+            );
+            
+            rocket.setRotation(angle + Math.PI/2);
+            
+            // Set velocity toward target
+            const speed = 500;
+            rocket.setVelocity(
+                Math.cos(angle) * speed,
+                Math.sin(angle) * speed
+            );
+            
+            rocket.setData('target', target);
+            rocket.setData('isPriority', priorityTargets.includes(target));
+        }
+
+        // Play launch sound
+        this.shootSound.play({ volume: 0.8, detune: -400 });
+        console.log('Fired guided rocket at closest target!');
+    }
+
+    private handleGuidedRocketCollision(
+        rocket: Phaser.Physics.Arcade.Image,
+        enemy: Phaser.Physics.Arcade.Sprite,
+        damagePercentage: number
+    ): void {
+        rocket.destroy();
+        
+        const maxHealth = enemy.getData('maxHealth') || enemy.getData('health') || 100;
+        const damage = Math.ceil(maxHealth * damagePercentage);
+        const currentHealth = enemy.getData('health') || maxHealth;
+        const newHealth = currentHealth - damage;
+        enemy.setData('health', newHealth);
+        
+        // Create enhanced explosion effect
+        const explosion = this.add.sprite(enemy.x, enemy.y, 'explosion1');
+        explosion.setScale(1.5);
+        explosion.setTint(0xff6600); // Orange explosion for rockets
+        explosion.play('explosion');
+        explosion.once('animationcomplete', () => {
+            explosion.destroy();
+        });
+        
+        // Flash effect when hit - different colors for different damage levels
+        const flashColor = damagePercentage >= 0.5 ? 0xff6600 : 0xffaa00;
+        enemy.setTint(flashColor);
+        this.time.delayedCall(150, () => {
+            if (enemy.active) {
+                enemy.clearTint();
+            }
+        });
+        
+        if (newHealth <= 0) {
+            // Award points based on enemy type
+            const enemyType = enemy.texture.key;
+            let points = 150;
+            if (enemyType.includes('boss')) points = 800;
+            else if (enemyType.includes('zombie')) points = 400;
+            else if (enemyType.includes('nuker')) points = 300;
+            else if (enemyType.includes('walker')) points = 250;
+            
+            this.updateScore(points);
+            this.explosionSound.play({ volume: 0.6 });
+            enemy.destroy();
+        } else {
+            this.explosionSound.play({ volume: 0.4 });
+        }
+        
+        console.log(`Guided rocket hit ${enemy.texture.key} for ${damage} damage (${Math.round(damagePercentage * 100)}%)`);
     }
 
     private handleTrackingLaserCollision(
